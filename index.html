@@ -1,0 +1,179 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Royal Ludo Master</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10152d;color:white;font-family:Arial,sans-serif;text-align:center;padding:15px}
+h1{color:#ffd76a;margin:12px 0 4px}
+.sub{color:#b9c3e8;font-size:13px}
+.panel{background:#20294b;padding:14px;border-radius:18px;margin:15px auto;max-width:440px}
+#board{width:min(94vw,430px);height:min(94vw,430px);margin:12px auto;position:relative;border:5px solid #d9b65b;border-radius:50%;background:radial-gradient(circle,#35436e 0 28%,#20294b 29% 100%);box-shadow:0 0 22px #0008}
+.track{position:absolute;width:11%;height:11%;border-radius:50%;background:#e9e4d4;border:2px solid #9e9a90;transform:translate(-50%,-50%)}
+.token{position:absolute;width:9%;height:9%;border:3px solid white;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 3px 6px #0009;cursor:pointer;display:grid;place-items:center;font-weight:bold}
+.red{background:#ef4545}.green{background:#36bd79}.yellow{background:#f5c542;color:#302300}.blue{background:#438cf2}
+#dice{font-size:48px;margin:8px}
+button,select{border:0;border-radius:12px;padding:13px 18px;font-size:16px;font-weight:bold}
+button{background:#f6c94b;color:#251d09;cursor:pointer}
+button:disabled{opacity:.4}
+select{background:#35436e;color:white}
+#roll{width:85%;max-width:280px}
+#message{min-height:42px;color:#ffe18b;font-weight:bold;padding:8px}
+.legend{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;font-size:13px}
+.legend span{padding:5px}
+.small{font-size:12px;color:#bbc5e5;line-height:1.5}
+</style>
+</head>
+<body>
+<h1>👑 ROYAL LUDO MASTER</h1>
+<div class="sub">Roll • Race • Capture • Win</div>
+
+<div class="panel">
+  <label>Players: </label>
+  <select id="players">
+    <option value="2">2 Players</option>
+    <option value="3">3 Players</option>
+    <option value="4" selected>4 Players</option>
+  </select>
+  <div class="legend">
+    <span>🔴 Red</span><span>🟢 Green</span>
+    <span>🟡 Yellow</span><span>🔵 Blue</span>
+  </div>
+  <div id="board"></div>
+  <div id="turn">Red's turn</div>
+  <div id="dice">🎲</div>
+  <button id="roll">ROLL DICE</button>
+  <div id="message">Roll a six to bring a token out!</div>
+  <button id="restart" style="background:#dce5ff;margin-top:8px">↻ New Game</button>
+</div>
+<div class="panel small">
+  <b>⚡ POWER DICE</b><br>
+  Roll a 6 to unlock a bonus move. Capture an opponent to earn another turn. Get all four tokens around the track to win!
+</div>
+
+<script>
+const names=["Red","Green","Yellow","Blue"];
+const colors=["red","green","yellow","blue"];
+const symbols=["R","G","Y","B"];
+const start=[0,13,26,39];
+const safe=[0,8,13,21,26,34,39,47];
+const path=[];
+for(let i=0;i<13;i++)path.push([50,8+i*7]);
+for(let i=1;i<13;i++)path.push([50+i*7,92]);
+for(let i=1;i<13;i++)path.push([92,92-i*7]);
+for(let i=1;i<13;i++)path.push([92-i*7,8]);
+for(let i=1;i<13;i++)path.push([8,8+i*7]);
+while(path.length>52)path.pop();
+let count=4,turn=0,dice=0,rolled=false,positions=[],finished=[],bonus=false;
+
+function setup(){
+ count=+document.getElementById("players").value;
+ turn=0;dice=0;rolled=false;bonus=false;
+ positions=Array.from({length:count},()=>[-1,-1,-1,-1]);
+ finished=Array.from({length:count},()=>0);
+ document.getElementById("dice").textContent="🎲";
+ document.getElementById("message").textContent="Roll a six to bring a token out!";
+ draw();update();
+}
+function draw(){
+ const board=document.getElementById("board");
+ board.innerHTML="";
+ path.forEach(([x,y],i)=>{
+  const s=document.createElement("div");
+  s.className="track";
+  s.style.left=x+"%";s.style.top=y+"%";
+  if(safe.includes(i))s.style.background="#ffe28a";
+  board.appendChild(s);
+ });
+ const yards=[[20,20],[80,20],[80,80],[20,80]];
+ for(let p=0;p<count;p++)for(let t=0;t<4;t++){
+  let pos=positions[p][t],x,y;
+  if(pos===-1){
+   x=yards[p][0]+(t%2?7:-7);
+   y=yards[p][1]+(t<2?-7:7);
+  }else if(pos>=52){
+   x=50+(p===1?1:p===3?-1:0)*((pos-51)*3);
+   y=50+(p===0?1:p===2?-1:0)*((pos-51)*3);
+  }else{
+   let idx=(start[p]+pos)%52;
+   [x,y]=path[idx];
+  }
+  const el=document.createElement("button");
+  el.className="token "+colors[p];
+  el.textContent=symbols[p]+(t+1);
+  el.style.left=x+"%";el.style.top=y+"%";
+  el.onclick=()=>move(t);
+  board.appendChild(el);
+ }
+ document.getElementById("turn").textContent=names[turn]+"'s turn";
+}
+function update(){
+ document.getElementById("roll").disabled=rolled;
+}
+function roll(){
+ if(rolled)return;
+ dice=Math.floor(Math.random()*6)+1;
+ document.getElementById("dice").textContent=["","⚀","⚁","⚂","⚃","⚄","⚅"][dice];
+ rolled=true;
+ let movable=positions[turn].some(p=>p===-1?dice===6:p<52);
+ if(!movable){
+  document.getElementById("message").textContent="No token can move. Next player's turn!";
+  setTimeout(next,1000);
+ }else{
+  document.getElementById("message").textContent="You rolled "+dice+"! Tap one of your tokens.";
+ }
+ update();
+}
+function move(t){
+ if(!rolled)return;
+ let pos=positions[turn][t];
+ if(pos===-1&&dice!==6)return;
+ if(pos>=52)return;
+ let nextPos=pos===-1?0:pos+dice;
+ if(nextPos>57)return;
+ positions[turn][t]=nextPos;
+ let captured=false;
+ if(nextPos<52){
+  let square=(start[turn]+nextPos)%52;
+  if(!safe.includes(square)){
+   for(let p=0;p<count;p++)if(p!==turn)
+    for(let j=0;j<4;j++){
+     let enemy=positions[p][j];
+     if(enemy>=0&&enemy<52&&(start[p]+enemy)%52===square){
+      positions[p][j]=-1;captured=true;
+     }
+    }
+  }
+ }
+ if(nextPos===57){
+  finished[turn]++;
+ }
+ rolled=false;
+ if(finished[turn]===4){
+  draw();
+  document.getElementById("message").textContent="🏆 "+names[turn]+" WINS ROYAL LUDO!";
+  document.getElementById("roll").disabled=true;
+  return;
+ }
+ if(dice===6||captured){
+  document.getElementById("message").textContent=captured?"⚡ Token captured! Extra turn!":"⚡ Six! Extra turn!";
+ }else{
+  turn=(turn+1)%count;
+  document.getElementById("message").textContent="Next player's turn.";
+ }
+ draw();update();
+}
+function next(){
+ rolled=false;turn=(turn+1)%count;draw();update();
+ document.getElementById("message").textContent="Roll the dice!";
+}
+document.getElementById("roll").onclick=roll;
+document.getElementById("restart").onclick=setup;
+document.getElementById("players").onchange=setup;
+setup();
+</script>
+</body>
+</html>

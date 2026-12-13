@@ -1,4 +1,4 @@
-
+ 
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,29 +7,35 @@
 <title>Royal Ludo Master</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#10152d;color:white;font-family:Arial,sans-serif;text-align:center;padding:15px}
-h1{color:#ffd76a;margin:12px 0 4px}
-.sub{color:#b9c3e8;font-size:13px}
-.panel{background:#20294b;padding:14px;border-radius:18px;margin:15px auto;max-width:440px}
-#board{width:min(94vw,430px);height:min(94vw,430px);margin:12px auto;position:relative;border:5px solid #d9b65b;border-radius:50%;background:radial-gradient(circle,#35436e 0 28%,#20294b 29% 100%);box-shadow:0 0 22px #0008}
-.track{position:absolute;width:11%;height:11%;border-radius:50%;background:#e9e4d4;border:2px solid #9e9a90;transform:translate(-50%,-50%)}
-.token{position:absolute;width:9%;height:9%;border:3px solid white;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 3px 6px #0009;cursor:pointer;display:grid;place-items:center;font-weight:bold}
-.red{background:#ef4545}.green{background:#36bd79}.yellow{background:#f5c542;color:#302300}.blue{background:#438cf2}
-#dice{font-size:48px;margin:8px}
-button,select{border:0;border-radius:12px;padding:13px 18px;font-size:16px;font-weight:bold}
-button{background:#f6c94b;color:#251d09;cursor:pointer}
-button:disabled{opacity:.4}
+body{margin:0;padding:15px;background:linear-gradient(135deg,#10152d,#252044);color:white;font-family:Arial;text-align:center}
+h1{color:#ffd76a;margin:10px 0}
+.sub{color:#c8c9e5;font-size:13px}
+.panel{max-width:520px;margin:15px auto;padding:15px;background:#20294b;border:1px solid #78663c;border-radius:20px;box-shadow:0 8px 25px #0007}
+select,button{border:0;border-radius:12px;padding:11px;font-weight:bold;font-size:15px}
 select{background:#35436e;color:white}
-#roll{width:85%;max-width:280px}
-#message{min-height:42px;color:#ffe18b;font-weight:bold;padding:8px}
+#board{width:min(94vw,460px);aspect-ratio:1;margin:15px auto;display:grid;grid-template-columns:repeat(15,1fr);grid-template-rows:repeat(15,1fr);background:#eee;border:5px solid #d9b65b;border-radius:9px;overflow:hidden}
+.cell{position:relative;border:1px solid #bbb;background:#fff;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0}
+.redhome{background:#ef7777}.greenhome{background:#73d6a0}.yellowhome{background:#ffe17b}.bluehome{background:#83b5f5}
+.redlane{background:#e83e3e!important}.greenlane{background:#20a966!important}.yellowlane{background:#e9b91c!important}.bluelane{background:#2877dc!important}
+.redstart{background:#c71919!important}.greenstart{background:#087c42!important}.yellowstart{background:#b58a00!important}.bluestart{background:#1555ae!important}
+.center{background:conic-gradient(#e83e3e 0 25%,#20a966 0 50%,#e9b91c 0 75%,#2877dc 0);color:white;font-size:clamp(7px,2.5vw,13px);font-weight:bold}
+.yard{position:absolute;width:78%;height:78%;background:#fff;border:2px solid #fff;border-radius:15%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:12%;padding:12%}
+.dot{border-radius:50%;background:#ddd;border:2px solid #777}
+.token{position:absolute;width:88%;height:88%;border:2px solid white;border-radius:50%;font-size:clamp(6px,2vw,11px);font-weight:bold;color:white;display:grid;place-items:center;z-index:3;padding:0;box-shadow:0 1px 4px #0008}
+.token.red{background:#c71919}.token.green{background:#087c42}.token.yellow{background:#b58a00}.token.blue{background:#1555ae}
+#dice{font-size:55px;margin:8px}
+#roll{background:linear-gradient(135deg,#ffe58b,#e5ad30);color:#302000;width:80%;max-width:260px;padding:15px}
+#roll:disabled{opacity:.4}
+#message{min-height:42px;color:#ffe18b;font-weight:bold;padding:10px}
+#turn{font-weight:bold;font-size:18px}
+#restart{background:#dce5ff;color:#17203d}
 .legend{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;font-size:13px}
-.legend span{padding:5px}
 .small{font-size:12px;color:#bbc5e5;line-height:1.5}
 </style>
 </head>
 <body>
 <h1>👑 ROYAL LUDO MASTER</h1>
-<div class="sub">Roll • Race • Capture • Win</div>
+<div class="sub">ROLL • RACE • CAPTURE • WIN</div>
 
 <div class="panel">
   <label>Players: </label>
@@ -47,130 +53,203 @@ select{background:#35436e;color:white}
   <div id="dice">🎲</div>
   <button id="roll">ROLL DICE</button>
   <div id="message">Roll a six to bring a token out!</div>
-  <button id="restart" style="background:#dce5ff;margin-top:8px">↻ New Game</button>
+  <button id="restart">↻ NEW GAME</button>
 </div>
+
 <div class="panel small">
-  <b>⚡ POWER DICE</b><br>
-  Roll a 6 to unlock a bonus move. Capture an opponent to earn another turn. Get all four tokens around the track to win!
+  <b>⚡ ROYAL POWER DICE</b><br>
+  Roll a 6 to bring a token out. Capture opponents for an extra turn.
+  Get all four tokens home to win!
 </div>
 
 <script>
 const names=["Red","Green","Yellow","Blue"];
 const colors=["red","green","yellow","blue"];
-const symbols=["R","G","Y","B"];
-const start=[0,13,26,39];
+const starts=[0,13,26,39];
 const safe=[0,8,13,21,26,34,39,47];
-const path=[];
-for(let i=0;i<13;i++)path.push([50,8+i*7]);
-for(let i=1;i<13;i++)path.push([50+i*7,92]);
-for(let i=1;i<13;i++)path.push([92,92-i*7]);
-for(let i=1;i<13;i++)path.push([92-i*7,8]);
-for(let i=1;i<13;i++)path.push([8,8+i*7]);
-while(path.length>52)path.pop();
-let count=4,turn=0,dice=0,rolled=false,positions=[],finished=[],bonus=false;
+
+const basePath=[
+[6,1],[6,2],[6,3],[6,4],[6,5],
+[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],
+[0,7],[0,8],
+[1,8],[2,8],[3,8],[4,8],[5,8],
+[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],
+[7,14],[8,14],
+[8,13],[8,12],[8,11],[8,10],[8,9],
+[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],
+[14,7],[14,6],
+[13,6],[12,6],[11,6],[10,6],[9,6],
+[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],
+[7,0],[6,0]
+];
+
+function rotate(pos,n){
+ let [r,c]=pos;
+ for(let i=0;i<n;i++)[r,c]=[c,14-r];
+ return [r,c];
+}
+const paths=colors.map((_,p)=>basePath.map(x=>rotate(x,p)));
+const lanes=colors.map((_,p)=>Array.from({length:6},(_,i)=>rotate([7,1+i],p)));
+const yards=colors.map((_,p)=>[
+ rotate([10,1],p),rotate([10,4],p),
+ rotate([13,1],p),rotate([13,4],p)
+]);
+
+let count=4,turn=0,dice=0,rolled=false;
+let positions=[],finished=[],gameOver=false;
+
+const board=document.getElementById("board");
+const message=document.getElementById("message");
+const rollButton=document.getElementById("roll");
+
+function key(r,c){return r+"-"+c}
 
 function setup(){
- count=+document.getElementById("players").value;
- turn=0;dice=0;rolled=false;bonus=false;
+ count=Number(document.getElementById("players").value);
+ turn=0;dice=0;rolled=false;gameOver=false;
  positions=Array.from({length:count},()=>[-1,-1,-1,-1]);
- finished=Array.from({length:count},()=>0);
+ finished=Array(count).fill(0);
  document.getElementById("dice").textContent="🎲";
- document.getElementById("message").textContent="Roll a six to bring a token out!";
+ message.textContent="Roll a six to bring a token out!";
  draw();update();
 }
+
 function draw(){
- const board=document.getElementById("board");
  board.innerHTML="";
- path.forEach(([x,y],i)=>{
-  const s=document.createElement("div");
-  s.className="track";
-  s.style.left=x+"%";s.style.top=y+"%";
-  if(safe.includes(i))s.style.background="#ffe28a";
-  board.appendChild(s);
- });
- const yards=[[20,20],[80,20],[80,80],[20,80]];
- for(let p=0;p<count;p++)for(let t=0;t<4;t++){
-  let pos=positions[p][t],x,y;
-  if(pos===-1){
-   x=yards[p][0]+(t%2?7:-7);
-   y=yards[p][1]+(t<2?-7:7);
-  }else if(pos>=52){
-   x=50+(p===1?1:p===3?-1:0)*((pos-51)*3);
-   y=50+(p===0?1:p===2?-1:0)*((pos-51)*3);
-  }else{
-   let idx=(start[p]+pos)%52;
-   [x,y]=path[idx];
-  }
-  const el=document.createElement("button");
-  el.className="token "+colors[p];
-  el.textContent=symbols[p]+(t+1);
-  el.style.left=x+"%";el.style.top=y+"%";
-  el.onclick=()=>move(t);
-  board.appendChild(el);
+ const cells={};
+ for(let r=0;r<15;r++)for(let c=0;c<15;c++){
+  const el=document.createElement("div");
+  el.className="cell";
+  el.style.gridRow=r+1;el.style.gridColumn=c+1;
+  board.appendChild(el);cells[key(r,c)]=el;
  }
- document.getElementById("turn").textContent=names[turn]+"'s turn";
+
+ const bases=[
+  {r:9,c:0,cl:"redhome"},
+  {r:0,c:0,cl:"greenhome"},
+  {r:0,c:9,cl:"yellowhome"},
+  {r:9,c:9,cl:"bluehome"}
+ ];
+ bases.forEach(b=>{
+  for(let r=b.r;r<b.r+6;r++)for(let c=b.c;c<b.c+6;c++)
+   cells[key(r,c)].classList.add(b.cl);
+ });
+
+ basePath.forEach(([r,c])=>cells[key(r,c)].style.background="#fff");
+ paths[0].forEach(([r,c])=>cells[key(r,c)].classList.add("cell"));
+ for(let p=0;p<count;p++){
+  lanes[p].forEach(([r,c])=>cells[key(r,c)].classList.add(colors[p]+"lane"));
+  let [sr,sc]=paths[p][0];
+  cells[key(sr,sc)].classList.add(colors[p]+"start");
+ }
+
+ for(let p=0;p<4;p++){
+  const b=bases[p];
+  const yard=document.createElement("div");
+  yard.className="yard";
+  yard.style.background=colors[p]==="red"?"#c71919":colors[p]==="green"?"#087c42":colors[p]==="yellow"?"#b58a00":"#1555ae";
+  cells[key(b.r+1,b.c+1)].appendChild(yard);
+  for(let i=0;i<4;i++){
+   const d=document.createElement("div");d.className="dot";yard.appendChild(d);
+  }
+ }
+
+ const center=cells["7-7"];
+ center.classList.add("center");
+ center.textContent="HOME";
+
+ for(let p=0;p<count;p++)for(let t=0;t<4;t++){
+  let pos=positions[p][t],coord;
+  if(pos===-1)coord=yards[p][t];
+  else if(pos<52)coord=paths[p][(starts[p]+pos)%52];
+  else coord=lanes[p][Math.min(5,pos-52)];
+  const el=cells[key(...coord)];
+  const token=document.createElement("button");
+  token.className="token "+colors[p];
+  token.textContent=names[p][0]+(t+1);
+  token.dataset.player=p;token.dataset.token=t;
+  token.title=names[p]+" token "+(t+1);
+  el.appendChild(token);
+ }
+ document.getElementById("turn").textContent=gameOver?"Game Over":names[turn]+"'s turn";
 }
+
 function update(){
- document.getElementById("roll").disabled=rolled;
+ rollButton.disabled=rolled||gameOver;
 }
+
 function roll(){
- if(rolled)return;
+ if(rolled||gameOver)return;
  dice=Math.floor(Math.random()*6)+1;
  document.getElementById("dice").textContent=["","⚀","⚁","⚂","⚃","⚄","⚅"][dice];
  rolled=true;
- let movable=positions[turn].some(p=>p===-1?dice===6:p<52);
- if(!movable){
-  document.getElementById("message").textContent="No token can move. Next player's turn!";
-  setTimeout(next,1000);
+ const canMove=positions[turn].some(p=>p===-1?dice===6:p<57&&p+dice<=57);
+ if(!canMove){
+  message.textContent="No token can move. Next player's turn!";
+  update();
+  setTimeout(next,900);
  }else{
-  document.getElementById("message").textContent="You rolled "+dice+"! Tap one of your tokens.";
+  message.textContent="You rolled "+dice+"! Tap one of your tokens.";
+  update();
  }
- update();
 }
-function move(t){
- if(!rolled)return;
- let pos=positions[turn][t];
+
+function move(p,t){
+ if(!rolled||gameOver||p!==turn)return;
+ let pos=positions[p][t];
  if(pos===-1&&dice!==6)return;
- if(pos>=52)return;
- let nextPos=pos===-1?0:pos+dice;
- if(nextPos>57)return;
- positions[turn][t]=nextPos;
+ if(pos>=57||pos+dice>57)return;
+ let newPos=pos===-1?0:pos+dice;
+ positions[p][t]=newPos;
  let captured=false;
- if(nextPos<52){
-  let square=(start[turn]+nextPos)%52;
+
+ if(newPos<52){
+  let square=(starts[p]+newPos)%52;
   if(!safe.includes(square)){
-   for(let p=0;p<count;p++)if(p!==turn)
+   for(let other=0;other<count;other++){
+    if(other===p)continue;
     for(let j=0;j<4;j++){
-     let enemy=positions[p][j];
-     if(enemy>=0&&enemy<52&&(start[p]+enemy)%52===square){
-      positions[p][j]=-1;captured=true;
+     let enemy=positions[other][j];
+     if(enemy>=0&&enemy<52&&
+       (starts[other]+enemy)%52===square){
+      positions[other][j]=-1;
+      captured=true;
      }
     }
+   }
   }
  }
- if(nextPos===57){
-  finished[turn]++;
- }
+ if(newPos===57)finished[p]++;
  rolled=false;
- if(finished[turn]===4){
-  draw();
-  document.getElementById("message").textContent="🏆 "+names[turn]+" WINS ROYAL LUDO!";
-  document.getElementById("roll").disabled=true;
+
+ if(finished[p]===4){
+  gameOver=true;
+  draw();update();
+  message.textContent="🏆 "+names[p]+" WINS ROYAL LUDO!";
   return;
  }
  if(dice===6||captured){
-  document.getElementById("message").textContent=captured?"⚡ Token captured! Extra turn!":"⚡ Six! Extra turn!";
+  message.textContent=captured?"⚡ Token captured! Extra turn!":"⚡ Six! Extra turn!";
  }else{
   turn=(turn+1)%count;
-  document.getElementById("message").textContent="Next player's turn.";
+  message.textContent="Next player's turn!";
  }
  draw();update();
 }
+
 function next(){
- rolled=false;turn=(turn+1)%count;draw();update();
- document.getElementById("message").textContent="Roll the dice!";
+ if(gameOver)return;
+ rolled=false;turn=(turn+1)%count;
+ draw();update();
+ message.textContent="Roll the dice!";
 }
-document.getElementById("roll").onclick=roll;
+
+board.addEventListener("click",e=>{
+ const token=e.target.closest(".token");
+ if(!token)return;
+ move(Number(token.dataset.player),Number(token.dataset.token));
+});
+rollButton.onclick=roll;
 document.getElementById("restart").onclick=setup;
 document.getElementById("players").onchange=setup;
 setup();
